@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/slides/
+data/features/
+data/synthetic/
+runs/
+heatmaps/
+*.h5
+*.h5.tmp
+*.part
+*.svs
+.pytest_cache/
