@@ -1,6 +1,7 @@
-# Real TCGA run. Override any field on the command line, e.g. --epochs 20
+# Real TCGA run with the improved training recipe.
+# Override any field on the command line, e.g. --epochs 20
 labels_csv: data/labels.csv
-features_dir: data/features/resnet50_trunc   # or data/features/uni
+features_dir: data/features/resnet50_trunc   # or uni2_macenko, hoptimus0_macenko, ...
 out_dir: runs/abmil_resnet50
 model: abmil            # abmil | meanpool (baseline)
 embed_dim: 512
@@ -9,8 +10,22 @@ dropout: 0.25
 lr: 0.0002
 weight_decay: 0.0001
 epochs: 40
-patience: 10
+warmup_epochs: 2
+patience: 10            # only used when select: best
+select: last            # last = final EMA weights (stable); best = early stopping on val AUROC
+n_restarts: 1           # >1 trains several inits per fold, keeps best on validation
 max_patches: 8000       # random patch subsample per training step
+
+# Regularisation / augmentation. On the synthetic benchmark these took
+# patient AUROC from 0.42 to 0.88 (see README).
+instance_drop: 0.1      # drop 10% of patches each step
+feat_noise: 0.1         # small Gaussian feature noise
+bag_shift: 0.0          # per-slide offset augmentation; try 0.3 if site holdout drops a lot
+label_smoothing: 0.1
+ema_decay: 0.99         # exponential moving average of weights
+
+group_by: patient       # patient | site  (site = test on unseen hospitals)
+calibrate: true         # temperature scaling on validation
 n_folds: 5
 seed: 0
 device: auto            # auto | cuda | mps | cpu

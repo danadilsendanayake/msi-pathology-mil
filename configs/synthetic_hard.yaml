@@ -1,0 +1,26 @@
+# Harder synthetic benchmark: fewer patients, 1.5% signal patches.
+#   python scripts/make_synthetic.py --out data/synth_hard --patients 120 --signal-frac 0.015
+#   python scripts/train.py --config configs/synthetic_hard.yaml                     # new recipe
+#   python scripts/train.py --config configs/synthetic_hard.yaml --instance_drop 0 --feat_noise 0 \
+#       --label_smoothing 0 --ema_decay 0 --warmup_epochs 0 --epochs 15 --patience 6 --select best \
+#       --out_dir runs/synth_hard_old                                                 # old recipe
+labels_csv: data/synth_hard/labels.csv
+features_dir: data/synth_hard/features
+out_dir: runs/synth_hard_new
+model: abmil
+embed_dim: 128
+attn_dim: 64
+dropout: 0.1
+lr: 0.0005
+weight_decay: 0.0001
+epochs: 40
+warmup_epochs: 2
+select: last
+max_patches: 2000
+instance_drop: 0.1
+feat_noise: 0.1
+label_smoothing: 0.1
+ema_decay: 0.99
+n_folds: 5
+seed: 0
+device: cpu

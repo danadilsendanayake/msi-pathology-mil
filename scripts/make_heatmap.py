@@ -1,7 +1,10 @@
 """Render an attention heatmap + top-attended patches for one slide.
 
-    python scripts/make_heatmap.py --ckpt runs/abmil/fold0/best.pt \
-        --slide data/slides/TCGA-XX.svs --features data/features/resnet50_trunc/TCGA-XX.h5
+    # whole 5-fold ensemble (recommended)
+    python scripts/make_heatmap.py --model runs/abmil_uni2 \
+        --slide data/slides/TCGA-XX.svs --features data/features/uni2/TCGA-XX.h5
+    # or a single fold
+    python scripts/make_heatmap.py --model runs/abmil_uni2/fold0/best.pt ...
 """
 from __future__ import annotations
 
@@ -9,28 +12,18 @@ import argparse
 import sys
 from pathlib import Path
 
-import torch
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from msimil.features import load_bag, pick_device  # noqa: E402
-from msimil.heatmap import attention_scores, render_heatmap, save_panel, top_patches  # noqa: E402
-from msimil.model import build_model  # noqa: E402
+from msimil.heatmap import render_heatmap, save_panel, top_patches  # noqa: E402
+from msimil.inference import ensemble_predict, load_ensemble  # noqa: E402
 from msimil.slide import Slide  # noqa: E402
-
-
-def load_model(ckpt_path, device):
-    ck = torch.load(ckpt_path, map_location=device, weights_only=False)
-    c = ck["config"]
-    m = build_model(c["model"], in_dim=c["in_dim"], embed_dim=c["embed_dim"],
-                    attn_dim=c["attn_dim"], dropout=c["dropout"])
-    m.load_state_dict(ck["model"])
-    return m.to(device).eval()
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--model", "--ckpt", dest="model", required=True,
+                    help="run directory (uses all folds) or a single best.pt")
     ap.add_argument("--slide", required=True)
     ap.add_argument("--features", required=True)
     ap.add_argument("--out", default=None)
@@ -38,17 +31,19 @@ def main():
     args = ap.parse_args()
 
     device = pick_device()
-    model = load_model(args.ckpt, device)
+    members = load_ensemble(args.model, device)
     feats, coords, attrs = load_bag(args.features)
-    prob, scores = attention_scores(model, feats, device)
+    res = ensemble_predict(members, feats, device)
     with Slide(args.slide) as s:
         thumb = s.thumbnail(2048)
-    heat = render_heatmap(thumb, coords, scores, int(attrs["src_size"]), (int(attrs["width"]), int(attrs["height"])))
-    patches = top_patches(args.slide, coords, scores, int(attrs["src_size"]), int(attrs["patch_size"]), args.top_k)
+    src = int(attrs["src_size"])
+    heat = render_heatmap(thumb, coords, res["attention"], src, (int(attrs["width"]), int(attrs["height"])))
+    patches = top_patches(args.slide, coords, res["attention"], src, int(attrs["patch_size"]), args.top_k)
     out = Path(args.out or f"heatmaps/{Path(args.features).stem}.png")
     out.parent.mkdir(parents=True, exist_ok=True)
-    save_panel(heat, patches, prob, out)
-    print(f"P(MSI-H) = {prob:.3f}  ->  {out}")
+    save_panel(heat, patches, res["prob"], out)
+    call = "MSI-H" if res["prob"] >= res["threshold"] else "MSS"
+    print(f"P(MSI-H) = {res['prob']:.3f}  -> {call}  ({len(members)} models)  ->  {out}")
 
 
 if __name__ == "__main__":

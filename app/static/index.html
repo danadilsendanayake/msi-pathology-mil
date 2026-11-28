@@ -75,7 +75,7 @@ go.onclick = async () => {
     $("thumb").src = "data:image/png;base64," + j.thumbnail_png;
     $("heat").src = "data:image/png;base64," + j.heatmap_png;
     $("patches").innerHTML = j.top_patches_png.map(p => `<img src="data:image/png;base64,${p}" alt="patch">`).join("");
-    $("meta").textContent = `${j.n_patches} tissue patches analyzed.`;
+    $("meta").textContent = `Call: ${j.call} · ${j.n_patches} tissue patches · ensemble of ${j.n_models} model(s).`;
     $("result").style.display = "block";
   } catch (e) { $("err").textContent = "Error: " + e.message; }
   go.disabled = false; go.textContent = "Analyze slide";
