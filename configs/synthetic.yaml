@@ -1,0 +1,16 @@
+# Toy run on synthetic bags (python scripts/make_synthetic.py first). CPU, ~1-2 min.
+labels_csv: data/synthetic/labels.csv
+features_dir: data/synthetic/features
+out_dir: runs/synthetic_abmil
+model: abmil
+embed_dim: 128
+attn_dim: 64
+dropout: 0.1
+lr: 0.0005
+weight_decay: 0.0001
+epochs: 15
+patience: 6
+max_patches: 2000
+n_folds: 5
+seed: 0
+device: cpu
