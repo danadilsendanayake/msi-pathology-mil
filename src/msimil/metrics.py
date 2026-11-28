@@ -29,6 +29,34 @@ def bootstrap_auc(y, p, n: int = 1000, seed: int = 0) -> tuple[float, float, flo
     return safe_auc(y, p), float(lo), float(hi)
 
 
+def fit_temperature(logits, y) -> float:
+    """Temperature scaling (Guo et al., 2017): find T so that sigmoid(logit / T)
+    gives well-calibrated probabilities. Doesn't change ranking (AUROC), but
+    makes "0.8" actually mean ~80%. Grid search on the validation set: robust
+    for tiny sets where gradient-based fitting can blow up."""
+    z, y = np.asarray(logits, float), np.asarray(y, float)
+    if len(np.unique(y)) < 2:
+        return 1.0
+    best_T, best_nll = 1.0, np.inf
+    for T in np.logspace(-1, 1.3, 120):  # 0.1 .. 20
+        p = np.clip(1 / (1 + np.exp(-z / T)), 1e-7, 1 - 1e-7)
+        nll = -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
+        if nll < best_nll:
+            best_T, best_nll = float(T), nll
+    return best_T
+
+
+def expected_calibration_error(y, p, n_bins: int = 10) -> float:
+    y, p = np.asarray(y), np.asarray(p)
+    bins = np.minimum((p * n_bins).astype(int), n_bins - 1)
+    ece = 0.0
+    for b in range(n_bins):
+        m = bins == b
+        if m.any():
+            ece += m.mean() * abs(y[m].mean() - p[m].mean())
+    return float(ece)
+
+
 def youden_threshold(y, p) -> float:
     fpr, tpr, thr = roc_curve(y, p)
     return float(thr[np.argmax(tpr - fpr)])
@@ -50,4 +78,6 @@ def summarize(y, p, threshold: float = 0.5) -> dict:
         out["sensitivity"] = float(yhat[y == 1].mean())
         out["specificity"] = float(1 - yhat[y == 0].mean())
         out["threshold"] = float(threshold)
+        out["brier"] = float(np.mean((p - y) ** 2))
+        out["ece"] = expected_calibration_error(y, p)
     return out
