@@ -1,0 +1,16 @@
+# Real TCGA run. Override any field on the command line, e.g. --epochs 20
+labels_csv: data/labels.csv
+features_dir: data/features/resnet50_trunc   # or data/features/uni
+out_dir: runs/abmil_resnet50
+model: abmil            # abmil | meanpool (baseline)
+embed_dim: 512
+attn_dim: 256
+dropout: 0.25
+lr: 0.0002
+weight_decay: 0.0001
+epochs: 40
+patience: 10
+max_patches: 8000       # random patch subsample per training step
+n_folds: 5
+seed: 0
+device: auto            # auto | cuda | mps | cpu
