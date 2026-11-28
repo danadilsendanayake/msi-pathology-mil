@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSI from H&amp;E: attention-MIL demo</title>
+<style>
+  :root { --ink:#1d1b22; --muted:#6b6676; --line:#e6e2ec; --accent:#8a2d6b; --bg:#faf8fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .drop { border: 1.5px dashed #c9bfd4; border-radius: 12px; padding: 28px; background: #fff; text-align:center; cursor:pointer; transition: border-color .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); }
+  .drop input { display:none; }
+  button { margin-top: 14px; background: var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .result { display:none; margin-top: 32px; }
+  .score { display:flex; align-items:baseline; gap:14px; margin-bottom: 16px; }
+  .score b { font-size: 40px; font-variant-numeric: tabular-nums; }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; flex:1; max-width:320px; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  figure img { width:100%; display:block; border-radius:6px; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+  .patches { display:grid; grid-template-columns: repeat(6, 1fr); gap:8px; margin-top:16px; }
+  .patches img { width:100%; border-radius:6px; border:1px solid var(--line); }
+  .note { color: var(--muted); font-size: 13px; margin-top: 24px; }
+  .err { color:#b00020; margin-top:12px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .patches { grid-template-columns: repeat(3,1fr);} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Microsatellite instability from an H&amp;E slide</h1>
+  <p class="sub">Attention-based multiple-instance learning on frozen patch embeddings. Upload a whole-slide image (.svs) or a tissue image (.png/.jpg).</p>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept=".svs,.tif,.tiff,.ndpi,.png,.jpg,.jpeg">
+    <div id="dropText">Drop a slide here or click to choose</div>
+  </label>
+  <button id="go" disabled>Analyze slide</button>
+  <div class="err" id="err"></div>
+
+  <section class="result" id="result">
+    <div class="score"><span>P(MSI-H)</span><b id="prob">–</b><div class="bar"><i id="barFill"></i></div></div>
+    <div class="grid">
+      <figure><img id="thumb" alt="Slide thumbnail"><figcaption>Slide</figcaption></figure>
+      <figure><img id="heat" alt="Attention heatmap"><figcaption>Attention map: brighter = the model relied on it more</figcaption></figure>
+    </div>
+    <h3>Most-attended patches</h3>
+    <div class="patches" id="patches"></div>
+    <p class="note" id="meta"></p>
+  </section>
+  <p class="note">Research demo only. Not a medical device and not for diagnosis.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const file = $("file"), go = $("go"), drop = $("drop");
+file.onchange = () => { if (file.files[0]) { $("dropText").textContent = file.files[0].name; go.disabled = false; } };
+["dragover","dragenter"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(e => drop.addEventListener(e, () => drop.classList.remove("over")));
+drop.addEventListener("drop", ev => { ev.preventDefault(); file.files = ev.dataTransfer.files; file.onchange(); });
+go.onclick = async () => {
+  $("err").textContent = ""; go.disabled = true; go.textContent = "Tiling and embedding… (large slides take a few minutes)";
+  const fd = new FormData(); fd.append("file", file.files[0]);
+  try {
+    const r = await fetch("/predict", { method: "POST", body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    $("prob").textContent = j.prob_msi_h.toFixed(2);
+    $("barFill").style.width = (j.prob_msi_h * 100) + "%";
+    $("thumb").src = "data:image/png;base64," + j.thumbnail_png;
+    $("heat").src = "data:image/png;base64," + j.heatmap_png;
+    $("patches").innerHTML = j.top_patches_png.map(p => `<img src="data:image/png;base64,${p}" alt="patch">`).join("");
+    $("meta").textContent = `${j.n_patches} tissue patches analyzed.`;
+    $("result").style.display = "block";
+  } catch (e) { $("err").textContent = "Error: " + e.message; }
+  go.disabled = false; go.textContent = "Analyze slide";
+};
+</script>
+</body>
+</html>
