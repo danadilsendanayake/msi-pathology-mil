@@ -12,7 +12,7 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None  # slides are huge; we trust our own inputs
 
-WSI_SUFFIXES = {".svs", ".ndpi", ".mrxs", ".scn", ".vms", ".vmu", ".bif", ".tiff"}
+WSI_SUFFIXES = {".svs", ".ndpi", ".mrxs", ".scn", ".vms", ".vmu", ".bif", ".tif", ".tiff"}
 
 
 class Slide:

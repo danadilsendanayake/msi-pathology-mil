@@ -168,7 +168,7 @@ def extract_slide(
             imgs = np.stack(batch_imgs)
             x = torch.from_numpy(imgs).to(device).permute(0, 3, 1, 2).float().div_(255)
             x = (x - mean_t) / std_t
-            with torch.autocast(device_type="cuda", enabled=use_amp):
+            with torch.autocast(device_type=device.type, enabled=use_amp):
                 f = encoder(x)
             feats.append(f.float().cpu().numpy().astype(np.float16))
         W, H = slide.dimensions

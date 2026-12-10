@@ -29,6 +29,11 @@ def site_of(patient_id: str) -> str:
     return parts[1] if len(parts) >= 3 and parts[0] == "TCGA" else str(patient_id)
 
 
+def _n_patches(h5_path: Path) -> int:
+    with h5py.File(h5_path, "r") as f:
+        return int(f["features"].shape[0])
+
+
 def load_labels(csv_path: str | Path, features_dir: str | Path | None = None) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
     missing = {"slide_id", "patient_id", "label"} - set(df.columns)
@@ -43,6 +48,10 @@ def load_labels(csv_path: str | Path, features_dir: str | Path | None = None) ->
         if n_drop:
             print(f"[data] {n_drop} slides have no feature file yet; skipping them.")
         df = df[exists].reset_index(drop=True)
+        n_patches = df["slide_id"].map(lambda s: _n_patches(Path(features_dir) / f"{s}.h5"))
+        if (n_patches == 0).any():
+            print(f"[data] {int((n_patches == 0).sum())} slides have 0 patches (no tissue passed QC); skipping them.")
+            df = df[n_patches > 0].reset_index(drop=True)
     return df
 
 
