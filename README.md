@@ -6,6 +6,14 @@ finding it normally takes a separate molecular lab test. This project trains a m
 to predict MSI status **directly from the routine H&E slide** that every patient
 already has, and shows **which tissue regions drove the prediction**.
 
+> **About this project.** This is a self-directed learning project in computational
+> pathology, reimplementing the approach of Kather et al. (Nature Medicine, 2019) with
+> modern tools. It was built with substantial help from AI coding assistants; I am
+> working through each component to understand it in depth.
+>
+> **Status:** the full pipeline is implemented, tested (20 unit tests), and validated on
+> synthetic data (results below). Experiments on real TCGA slides are in progress.
+
 ```
  whole-slide image (~100k x 100k px)
         │  tissue detection (Otsu) → patch QC (blur / glass / pen filter)
@@ -52,8 +60,8 @@ MSI-H synthetic slides hide 3% "signal" patches under a slide-level staining bat
 
 | Model | Patient AUROC (5-fold) |
 |---|---|
-| Mean pooling (baseline) | 0.58 ± 0.11 |
-| **Gated-attention MIL** | **1.00 ± 0.00** |
+| Mean pooling (baseline) | 0.64 ± 0.10 |
+| **Gated-attention MIL** | **0.998 ± 0.003** |
 
 Averaging dilutes a rare signal; attention finds it.
 
