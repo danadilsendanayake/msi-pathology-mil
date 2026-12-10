@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 import numpy as np
@@ -53,6 +53,14 @@ class TrainConfig:
     seed: int = 0
     device: str = "auto"
     extra: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        # PyYAML (YAML 1.1) reads "1e-4" as a *string*; coerce numeric fields so
+        # `--lr 1e-4` or `lr: 1e-4` in a config works instead of crashing AdamW.
+        for f in fields(self):
+            v = getattr(self, f.name)
+            if isinstance(v, str) and f.type in ("float", "int", "int | None"):
+                setattr(self, f.name, int(v) if f.type.startswith("int") else float(v))
 
 
 def set_seed(seed: int):
@@ -206,6 +214,7 @@ def train_one_fold(cfg: TrainConfig, df: pd.DataFrame, tr, va, te, fold: int, de
 
     test = predict(model, lte, device, T).merge(df[["slide_id", "patient_id", "site_id"]], on="slide_id")
     test["fold"] = fold
+    test["threshold"] = thr
     test.to_csv(fold_dir / "test_predictions.csv", index=False)
     pd.DataFrame(history).to_csv(fold_dir / "history.csv", index=False)
 
@@ -247,7 +256,8 @@ def run_cv(cfg: TrainConfig) -> dict:
     pat = patient_level(preds)
     per_fold = [r["patient"]["auroc"] for r in results]
     summary = {
-        "pooled_patient": summarize(pat.label, pat.prob),
+        # each patient is judged by the threshold of the fold that tested it
+        "pooled_patient": summarize(pat.label, pat.prob, pat.threshold.values),
         "fold_patient_auroc_mean": float(np.nanmean(per_fold)),
         "fold_patient_auroc_std": float(np.nanstd(per_fold)),
         "folds": results,

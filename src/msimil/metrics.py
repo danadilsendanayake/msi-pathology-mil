@@ -59,16 +59,22 @@ def expected_calibration_error(y, p, n_bins: int = 10) -> float:
 
 def youden_threshold(y, p) -> float:
     fpr, tpr, thr = roc_curve(y, p)
-    return float(thr[np.argmax(tpr - fpr)])
+    t = float(thr[np.argmax(tpr - fpr)])
+    # roc_curve's first threshold is +inf; it wins when no cut beats chance.
+    return t if np.isfinite(t) else 0.5
 
 
 def patient_level(pred: pd.DataFrame) -> pd.DataFrame:
     """Average slide probabilities per patient (the clinically relevant unit)."""
-    return pred.groupby("patient_id").agg(label=("label", "first"), prob=("prob", "mean")).reset_index()
+    agg = {"label": ("label", "first"), "prob": ("prob", "mean")}
+    if "threshold" in pred.columns:
+        agg["threshold"] = ("threshold", "first")
+    return pred.groupby("patient_id").agg(**agg).reset_index()
 
 
-def summarize(y, p, threshold: float = 0.5) -> dict:
-    y, p = np.asarray(y), np.asarray(p)
+def summarize(y, p, threshold=0.5) -> dict:
+    """threshold: a scalar, or one threshold per case (e.g. per CV fold)."""
+    y, p, threshold = np.asarray(y), np.asarray(p), np.asarray(threshold, float)
     auc, lo, hi = bootstrap_auc(y, p)
     out = {"auroc": auc, "auroc_ci_low": lo, "auroc_ci_high": hi, "n": int(len(y)), "n_pos": int(y.sum())}
     if len(np.unique(y)) == 2:
@@ -77,7 +83,7 @@ def summarize(y, p, threshold: float = 0.5) -> dict:
         out["balanced_acc"] = float(balanced_accuracy_score(y, yhat))
         out["sensitivity"] = float(yhat[y == 1].mean())
         out["specificity"] = float(1 - yhat[y == 0].mean())
-        out["threshold"] = float(threshold)
+        out["threshold"] = float(threshold.mean())
         out["brier"] = float(np.mean((p - y) ** 2))
         out["ece"] = expected_calibration_error(y, p)
     return out
