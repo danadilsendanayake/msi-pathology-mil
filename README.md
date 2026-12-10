@@ -38,7 +38,7 @@ python -m venv .venv
 # PyTorch first — pick the CUDA build if you have an NVIDIA GPU: https://pytorch.org/get-started/locally/
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements.txt
-pytest -q          # 16 tests, ~10 s
+pytest -q          # 20 tests, about a minute on CPU
 ```
 
 ## 2. Prove the pipeline works on synthetic data (no downloads)
@@ -154,7 +154,7 @@ src/msimil/   slide.py (WSI I/O) · tiling.py (tissue mask, patch grid) · quali
 scripts/      fetch_tcga.py · extract_features.py · train.py · predict.py · make_heatmap.py · make_synthetic.py
 app/          FastAPI server + single-page UI
 configs/      default.yaml (TCGA) · synthetic.yaml · synthetic_hard.yaml
-tests/        16 tests: shapes, leakage-free splits, tiling, QC, Macenko, calibration, ensemble
+tests/        20 tests: shapes, leakage-free splits, tiling, QC, Macenko, calibration, ensemble
 ```
 
 ## Pitfalls this repo already handles

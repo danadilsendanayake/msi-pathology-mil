@@ -154,3 +154,40 @@ def test_extract_with_stain_norm_and_qc(tmp_path):
     feats, coords, attrs = load_bag(tmp_path / "s.h5")
     assert n == len(feats) == len(coords) > 0
     assert attrs["stain_norm"] and attrs["quality_filter"]
+
+
+def test_config_coerces_yaml_scientific_notation():
+    import yaml
+
+    from msimil.train import TrainConfig
+
+    cfg = TrainConfig(lr=yaml.safe_load("1e-4"), max_patches=yaml.safe_load("4000"))
+    assert cfg.lr == 1e-4 and isinstance(cfg.lr, float)
+    assert cfg.max_patches == 4000
+
+
+def test_youden_threshold_is_finite():
+    from msimil.metrics import youden_threshold
+
+    assert youden_threshold([1, 1, 0, 0], [0.1, 0.2, 0.8, 0.9]) == 0.5
+
+
+def test_summarize_per_case_thresholds():
+    from msimil.metrics import summarize
+
+    y, p = np.array([1, 1, 0, 0]), np.array([0.3, 0.9, 0.2, 0.6])
+    out = summarize(y, p, np.array([0.25, 0.25, 0.7, 0.7]))
+    assert out["sensitivity"] == 1.0 and out["specificity"] == 1.0
+
+
+def test_load_labels_skips_empty_bags(tmp_path):
+    import h5py
+
+    from msimil.data import load_labels
+
+    for sid, n in [("a", 5), ("b", 0)]:
+        with h5py.File(tmp_path / f"{sid}.h5", "w") as f:
+            f.create_dataset("features", data=np.zeros((n, 4), np.float16))
+    pd.DataFrame({"slide_id": ["a", "b"], "patient_id": ["p1", "p2"], "label": [0, 1]}).to_csv(
+        tmp_path / "labels.csv", index=False)
+    assert list(load_labels(tmp_path / "labels.csv", tmp_path).slide_id) == ["a"]
