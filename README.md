@@ -19,7 +19,7 @@ already has, and shows **which tissue regions drove the prediction**.
  5-fold ensemble → calibrated P(MSI-H)  +  attention heatmap
 ```
 
-**Why it's interesting (and what to say in interviews)**
+**What makes this problem hard**
 - **Gigapixel inputs**: you can't feed a slide to a CNN, so you build a tiling + QC + embedding pipeline.
 - **Weak supervision**: one label per slide, thousands of unlabelled patches → multiple-instance learning (Ilse et al., 2018).
 - **Foundation models**: compare ImageNet ResNet against three pathology foundation models.
@@ -117,7 +117,7 @@ python scripts/extract_features.py --slides data/slides --encoder uni2 --stain-n
 python scripts/train.py --features_dir data/features/uni2_macenko --out_dir runs/abmil_uni2
 ```
 
-**Suggested results table for your write-up:** rows = encoder (ResNet-50, UNI2-h, H-optimus-0),
+**Planned comparison:** rows = encoder (ResNet-50, UNI2-h, H-optimus-0),
 columns = mean-pool vs ABMIL, each with and without `--stain-norm`.
 
 ### Honest evaluation: unseen hospitals
