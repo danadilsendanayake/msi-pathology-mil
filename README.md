@@ -65,6 +65,18 @@ MSI-H synthetic slides hide 3% "signal" patches under a slide-level staining bat
 
 Averaging dilutes a rare signal; attention finds it.
 
+**Does attention point at the right patches?** On synthetic data we know which
+patches carry the signal, so we can check. Each slide is scored by the fold model that
+never trained on it. Across 91 held-out MSI-H slides, **82% of the top-attended patches
+are true signal patches** (chance: 3%). Below is the median slide, not a hand-picked one:
+
+![Attention vs. ground-truth signal on a held-out synthetic slide](docs/attention_synthetic.png)
+
+```powershell
+python scripts/make_attention_figure.py --run runs/synthetic_abmil
+```
+Real-slide heatmaps (`scripts/make_heatmap.py`) will be added once the TCGA runs finish.
+
 ### Harder benchmark: old vs new training recipe
 Fewer patients and only 1.5% signal patches (commands in `configs/synthetic_hard.yaml`).
 Mean of 2 seeds:
@@ -160,6 +172,8 @@ src/msimil/   slide.py (WSI I/O) · tiling.py (tissue mask, patch grid) · quali
               data.py (bags, augmentation, patient/site folds) · train.py · metrics.py
               inference.py (fold ensemble) · heatmap.py
 scripts/      fetch_tcga.py · extract_features.py · train.py · predict.py · make_heatmap.py · make_synthetic.py
+              make_attention_figure.py (attention vs ground truth, synthetic)
+docs/         figures used in this README
 app/          FastAPI server + single-page UI
 configs/      default.yaml (TCGA) · synthetic.yaml · synthetic_hard.yaml
 tests/        20 tests: shapes, leakage-free splits, tiling, QC, Macenko, calibration, ensemble
