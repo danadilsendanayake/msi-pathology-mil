@@ -11,3 +11,4 @@ heatmaps/
 *.svs
 .pytest_cache/
 predictions.csv
+*.log

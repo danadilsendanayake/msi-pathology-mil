@@ -2,7 +2,7 @@
 #   python scripts/make_synthetic.py --out data/synth_hard --patients 120 --signal-frac 0.015
 #   python scripts/train.py --config configs/synthetic_hard.yaml                     # new recipe
 #   python scripts/train.py --config configs/synthetic_hard.yaml --instance_drop 0 --feat_noise 0 \
-#       --label_smoothing 0 --ema_decay 0 --warmup_epochs 0 --epochs 15 --patience 6 --select best \
+#       --label_smoothing 0 --ema_decay 0 --warmup_epochs 0 --n_restarts 1 --epochs 15 --patience 6 --select best \
 #       --out_dir runs/synth_hard_old                                                 # old recipe
 labels_csv: data/synth_hard/labels.csv
 features_dir: data/synth_hard/features
@@ -21,6 +21,7 @@ instance_drop: 0.1
 feat_noise: 0.1
 label_smoothing: 0.1
 ema_decay: 0.99
+n_restarts: 3          # retrain folds that fail to learn, keep best on validation
 n_folds: 5
 seed: 0
 device: cpu
