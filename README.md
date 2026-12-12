@@ -6,13 +6,13 @@ finding it normally takes a separate molecular lab test. This project trains a m
 to predict MSI status **directly from the routine H&E slide** that every patient
 already has, and shows **which tissue regions drove the prediction**.
 
-> **About this project.** This is a self-directed learning project in computational
-> pathology, reimplementing the approach of Kather et al. (Nature Medicine, 2019) with
-> modern tools. It was built with substantial help from AI coding assistants; I am
-> working through each component to understand it in depth.
+> **About this project.** I am building this as a self-directed learning project in
+> computational pathology, reimplementing the approach of Kather et al. (Nature
+> Medicine, 2019) with modern tools.
 >
 > **Status:** the full pipeline is implemented, tested (20 unit tests), and validated on
-> synthetic data (results below). Experiments on real TCGA slides are in progress.
+> synthetic data, where attention MIL reaches 0.998 AUROC against 0.64 for a mean-pooling
+> baseline (details below). Experiments on real TCGA slides are in progress.
 
 ```
  whole-slide image (~100k x 100k px)
@@ -30,7 +30,7 @@ already has, and shows **which tissue regions drove the prediction**.
 **What makes this problem hard**
 - **Gigapixel inputs**: you can't feed a slide to a CNN, so you build a tiling + QC + embedding pipeline.
 - **Weak supervision**: one label per slide, thousands of unlabelled patches → multiple-instance learning (Ilse et al., 2018).
-- **Foundation models**: compare ImageNet ResNet against three pathology foundation models.
+- **Foundation models**: supports an ImageNet ResNet and three pathology foundation models as encoders (comparison planned).
 - **Batch effects**: stain normalisation, slide-offset augmentation, and *site-holdout* evaluation on unseen hospitals.
 - **Rigorous evaluation**: grouped CV (no leakage), bootstrap CIs, calibration (ECE, Brier), a mean-pool baseline.
 - **Interpretability + demo**: consensus attention heatmaps and a web app.
@@ -199,5 +199,11 @@ tests/        20 tests: shapes, leakage-free splits, tiling, QC, Macenko, calibr
 - Guo et al., *On Calibration of Modern Neural Networks*, ICML 2017.
 - Lu et al., *Data-efficient and weakly supervised computational pathology on whole-slide images* (CLAM), Nature BME 2021.
 - Chen et al., *Towards a general-purpose foundation model for computational pathology* (UNI), Nature Medicine 2024.
+
+## AI use declaration
+I chose the approach, defined the experimental pipeline, and directed the development
+of this project. AI coding assistants were used to accelerate implementation, including
+writing code, debugging and refactoring. I ran the experiments and verified the reported
+results, and I am reviewing every component in depth.
 
 *Research and educational project. Not a medical device; not for clinical use.*
